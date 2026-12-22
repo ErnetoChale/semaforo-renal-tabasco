@@ -31,12 +31,16 @@ def test_rounding_does_not_change_classification():
     assert classify(8.799999, 8.4) == "nutrition"
     assert "inferior" in precision_note(8.799999, 8.8, 3)
 
+def test_profiles_are_descriptive_and_complete():
+    from renal.domain import GENERAL_LINKS, LINKS, STRATA
+    assert {k: s["symbol"] for k, s in STRATA.items()} == {"muscular": "A", "nutrition": "B", "metabolic": "C", "reference": "D"}
+    assert all(s["title"] and s["label"] and s["detail"] for s in STRATA.values())
+    assert len({s["color"] for s in STRATA.values()}) == 1  # el color no jerarquiza
+    assert all(LINKS[k][2].startswith("https://") for k in GENERAL_LINKS)
 
-
-def test_traffic_light_content_is_complete():
-    from renal.domain import LINKS, STRATA, TYG_BANDS, tyg_band
-    assert [s["light"] for s in STRATA.values()] == ["Rojo", "Naranja", "Amarillo", "Verde"]
-    for info in [*STRATA.values(), *TYG_BANDS.values()]:
-        assert info["meaning"] and info["risks"] and info["actions"] and info["links"]
-        assert all(k in LINKS and LINKS[k][2].startswith("https://") for k in info["links"])
-    assert tyg_band(8.49) == "green" and tyg_band(8.5) == "yellow" and tyg_band(8.8) == "red"
+def test_no_diagnostic_or_priority_labels_remain():
+    from pathlib import Path
+    root = Path(__file__).parents[1]
+    text = " ".join(p.read_text(encoding="utf-8").lower() for p in [root / "app.py", *sorted((root / "renal").glob("*.py"))])
+    for term in ["sarcopenia", "desgaste nutricional", "obesidad muscular", "músculo protegido", "prioridad alta", "prioridad moderada", "acción sugerida"]:
+        assert term not in text, term

@@ -8,9 +8,9 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from renal.domain import METHOD_NOTE, STRATA, light_name
+from renal.domain import METHOD_NOTE, STRATA
 
-CSV_FIELDS = ["Evaluación ID", "Paciente ID", "Paciente", "Sexo", "Fecha", "Edad", "Glucosa (mg/dL)", "Triglicéridos (mg/dL)", "Creatinina prediálisis (mg/dL)", "Peso postdiálisis (kg)", "Talla (cm)", "TyG", "IMC (kg/m²)", "Patrón", "Corte TyG", "Corte creatinina (mg/dL)", "Versión del método", "Revisión", "Archivada", "Creada UTC", "Actualizada UTC"]
+CSV_FIELDS = ["Evaluación ID", "Paciente ID", "Paciente", "Sexo", "Fecha", "Edad", "Glucosa (mg/dL)", "Triglicéridos (mg/dL)", "Creatinina prediálisis (mg/dL)", "Peso postdiálisis (kg)", "Talla (cm)", "TyG", "IMC (kg/m²)", "Perfil", "Corte TyG", "Corte creatinina (mg/dL)", "Versión del método", "Revisión", "Archivada", "Creada UTC", "Actualizada UTC"]
 
 def safe_cell(value):
     if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
@@ -37,7 +37,7 @@ def pdf_bytes(evaluation):
     styles.add(ParagraphStyle("SmallRenal", parent=styles["BodyText"], fontSize=8, leading=11, textColor=colors.HexColor("#526174")))
     styles.add(ParagraphStyle("Stratum", parent=styles["Heading2"], textColor=colors.HexColor(stratum["color"])))
     para = lambda value, style="BodyText": Paragraph(escape(str(value)), styles[style])
-    story = [para("SEMÁFORO RENAL", "Brand"), para("TABASCO · REPORTE ACADÉMICO DE EVALUACIÓN", "SmallRenal"), Spacer(1, 16), para(f'Luz {light_name(stratum)} · {stratum["title"]}', "Stratum"), para(stratum["detail"]), para(f'Acción sugerida: {stratum["clinical_action"]}'), Spacer(1, 6), para(stratum.get("risks_title", "Si continúa así, podría aumentar el riesgo de") + ":"), *[para(f"• {x}") for x in stratum["risks"]], Spacer(1, 12)]
+    story = [para("SEMÁFORO RENAL", "Brand"), para("TABASCO · REPORTE ACADÉMICO DE EVALUACIÓN", "SmallRenal"), Spacer(1, 16), para(f'{stratum["title"]} · {stratum["label"]}', "Stratum"), para(stratum["detail"]), para("El perfil no indica urgencia, diagnóstico ni tratamiento."), Spacer(1, 12)]
     rows = [
         ["Paciente", p["name"]], ["Identificador del paciente", e["patient_id"]],
         ["Evaluación", e["id"]], ["Fecha de evaluación", e["evaluated_on"]],
@@ -47,13 +47,13 @@ def pdf_bytes(evaluation):
         ["Creatinina prediálisis", f'{i["creatinine"]:g} mg/dL'],
         ["Peso postdiálisis", f'{i["weight"]:g} kg'], ["Talla", f'{i["height"]:g} cm'],
         ["Índice TyG", f'{r["tyg"]:.6f}'], ["IMC", f'{r["bmi"]:.3f} kg/m²'],
-        ["Cortes de la cohorte", f'TyG: {r["tyg_cutoff"]} / Creatinina: {r["creatinine_cutoff"]} mg/dL'],
+        ["Cortes operativos", f'TyG: {r["tyg_cutoff"]} / Creatinina: {r["creatinine_cutoff"]} mg/dL'],
         ["Método / revisión del registro", f'{r["method_version"]} / {e["revision"]}'],
         ["Estado del registro", "Archivada" if e["archived"] else "Activa"],
     ]
     table = Table([[para(a, "SmallRenal"), para(b)] for a, b in rows], colWidths=[5.4*cm, 12*cm], hAlign="LEFT")
     table.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EAF5F5")), ("ROWBACKGROUNDS", (1, 0), (-1, -1), [colors.white, colors.HexColor("#F7F9FC")]), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
-    story += [table, Spacer(1, 14), para("Método y alcance", "Heading3"), para("TyG = ln(triglicéridos × glucosa / 2), con ambas concentraciones en mg/dL. IMC = peso (kg) / talla (m)². La clasificación utiliza el valor sin redondear."), Spacer(1, 8), para(METHOD_NOTE, "SmallRenal"), Spacer(1, 8), para("Fuente bibliográfica: pendiente de documentar y validar por el equipo responsable de la cohorte.", "SmallRenal")]
+    story += [table, Spacer(1, 14), para("Método y alcance", "Heading3"), para("TyG = ln(triglicéridos × glucosa / 2), con ambas concentraciones en mg/dL. IMC = peso (kg) / talla (m)². La clasificación utiliza el valor sin redondear."), Spacer(1, 8), para(METHOD_NOTE, "SmallRenal"), Spacer(1, 8), para("Fórmula: Guerrero-Romero F, et al. J Clin Endocrinol Metab. 2010;95:3347-51. Los cortes son operativos y su validación está pendiente.", "SmallRenal")]
     def footer(canvas, doc):
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.HexColor("#526174"))

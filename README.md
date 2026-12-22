@@ -1,17 +1,21 @@
 # Semáforo Renal Tabasco
 
-Aplicación académica de la UJAT con una calculadora pública del índice TyG y un espacio profesional separado para registrar evaluaciones y explorar patrones metabólico-musculares en pacientes en hemodiálisis. Construida con Python y Streamlit.
+Aplicación académica de la UJAT con una calculadora pública del índice TyG y un espacio profesional separado para registrar evaluaciones y describir perfiles de TyG y creatinina en pacientes en hemodiálisis. Construida con Python y Streamlit.
 
 ## Entrada pública para pacientes y visitantes
 
-La dirección principal abre la calculadora pública, sin iniciar sesión. Primero pregunta si la persona recibe hemodiálisis:
+La dirección principal abre la calculadora pública, sin iniciar sesión. Está dirigida solo a **adultos en hemodiálisis**; si la persona indica que no la recibe, se le informa que la herramienta no aplica.
 
-- **Sí:** pide glucosa, triglicéridos y creatinina prediálisis (mg/dL) y muestra el **Semáforo Renal de 4 luces** (roja: sarcopenia metabólica; naranja: desgaste nutricional; amarilla: obesidad muscular / riesgo cardiometabólico; verde: músculo protegido).
-- **No:** pide glucosa y triglicéridos y muestra un **semáforo orientativo del TyG** de 3 luces (menor de 8.5, de 8.5 a 8.79 y 8.8 o más), aclarando que no existe un punto de corte universal.
+Pide glucosa, triglicéridos y creatinina prediálisis (mg/dL), y confirmar unidades, ayuno y toma previa a la hemodiálisis. Muestra uno de cuatro **perfiles descriptivos**:
 
-Cada resultado explica en lenguaje sencillo qué puede implicar, qué riesgos podrían aumentar si continúa así, qué puede hacer la persona y enlaza artículos de divulgación en español (NIDDK, National Kidney Foundation y MedlinePlus). No pide nombre, edad, teléfono ni expediente; el resultado es informativo y no constituye un diagnóstico.
+| | Creatinina < 8.5 | Creatinina ≥ 8.5 |
+|---|---|---|
+| **TyG ≥ 8.8** | A | C |
+| **TyG < 8.8** | B | D |
 
-Los valores se procesan en la sesión de Streamlit y no se escriben en la base de pacientes. Cada sesión comienza vacía y el botón **Borrar mis datos y comenzar de nuevo** elimina sus valores y resultado. La persona puede descargar un archivo de texto con su resultado o enviárselo por correo; la dirección es opcional y no se guarda. No se agregan valores clínicos a la dirección del navegador ni a los QR.
+Las letras no expresan orden, gravedad ni prioridad. No diagnostican sarcopenia ni desnutrición y no indican tratamiento. Se muestra siempre la relación de cada valor con su corte y, cerca del límite, más decimales. Al editar un dato, el resultado se oculta hasta volver a calcular.
+
+Los valores se procesan en la sesión de Streamlit y no se escriben en la base de pacientes. Cada sesión comienza vacía y el botón **Borrar mis datos y comenzar de nuevo** elimina sus valores y resultado. La persona puede descargar un archivo de texto con su resultado. El envío por correo está desactivado; se habilita con `RENAL_PUBLIC_EMAIL = "1"`. No se agregan valores clínicos a la dirección del navegador ni a los QR.
 
 El botón **Acceso profesional** lleva a `?vista=profesional`. El acceso profesional sigue las reglas del modo configurado: demostración temporal o autenticación para datos persistentes. La vista pública funciona incluso si el almacenamiento profesional no está configurado.
 
@@ -27,9 +31,9 @@ Una dirección de desarrollo como `http://127.0.0.1:8501` no permite acceder des
 
 ## Qué incluye
 
-- Calculadora pública anónima con dos campos, explicación del resultado y reinicio de datos.
+- Calculadora pública sin registro con tres campos, relación con los cortes y reinicio de datos.
 - Generación y descarga de QR para la dirección pública del sitio.
-- Panel de inicio con indicadores, registros recientes y distribución de patrones por última evaluación de cada paciente.
+- Panel de inicio con indicadores, registros recientes y distribución de perfiles por última evaluación de cada paciente.
 - Expedientes con identificadores únicos: los homónimos no comparten seguimiento.
 - Captura vacía de inicio; carga de ejemplos explícita y validación de valores, unidades y fecha.
 - Cálculo de TyG e IMC, vista previa y confirmación separada de guardado.
@@ -109,16 +113,16 @@ Usa una sola instancia de aplicación para este almacenamiento SQLite. Si necesi
 
 ## Método y alcance académico
 
-Versión del método: `cohorte-1.0`. La versión 2.0 corresponde a la aplicación, no a una nueva validación científica.
+Versión del método: `cohorte-1.0`. La versión 2.1 corresponde a la aplicación, no a una nueva validación científica.
 
 - TyG = ln(triglicéridos × glucosa / 2), con ambas concentraciones en mg/dL.
 - La fórmula utilizada en la calculadora pública está descrita, entre otras publicaciones, en [el estudio de cohorte indexado como PMID 31687367](https://pubmed.ncbi.nlm.nih.gov/31687367/). Esta referencia describe el cálculo; no valida los cortes de la cohorte renal del prototipo.
 - IMC = peso postdiálisis (kg) / talla (m)².
-- Cortes conservados del prototipo: TyG **8.8** y creatinina prediálisis **8.5 mg/dL**.
+- Cortes operativos, fijados en el primer prototipo: TyG **8.8** y creatinina prediálisis **8.5 mg/dL**. No son las medianas de la muestra (9.06 y 8.76 mg/dL).
 - La igualdad pertenece al grupo superior. La clasificación utiliza valores completos; los reportes indican los cortes y la versión guardados en cada evaluación.
-- Los nombres de los patrones describen la posición frente a los cortes; no constituyen diagnósticos ni implican ausencia de riesgo.
+- Los perfiles A, B, C y D describen la posición frente a los cortes; no son diagnósticos.
 
-**Cohorte de referencia: 82 adultos con enfermedad renal crónica estadio 5 (KDIGO) en hemodiálisis intermitente tres veces por semana, de un hospital de referencia de Villahermosa, Tabasco (mayo a agosto de 2025). Los cortes son las medianas de la cohorte. Pendiente: validación externa en otras unidades. Antes de utilizarla para decisiones clínicas se requiere revisión del equipo responsable. Los enlaces de divulgación se verificaron en noviembre de 2026 y están en `renal/domain.py` (`LINKS`).
+**Muestra de referencia:** 82 adultos en hemodiálisis tres veces por semana, de un hospital de Villahermosa, Tabasco (mayo a agosto de 2025). La validación externa está pendiente. Los enlaces de divulgación están en `renal/domain.py` (`LINKS`).
 
 Editar una evaluación recalcula con el método actual y aumenta su revisión; los cambios de identificación del paciente no alteran las identificaciones guardadas en reportes anteriores. El registro de actividad guarda autor, tipo de acción, recurso y fecha; no conserva una copia de todas las revisiones previas de los valores.
 
@@ -149,3 +153,11 @@ assets/theme.css        Diseño adaptable (claro y oscuro)
 assets/logo.svg|png     Logo de la aplicación
 tests/                  Pruebas de servicios e interfaz
 ```
+
+## Autoría y uso de IA
+
+Proyecto de Juvenal Eduardo Salgado Montalvo y Alejandro Ernesto Chale de la Cruz (División Académica de Ciencias de la Salud, UJAT), asesorado por el Dr. Sergio Quiroz Gómez.
+
+- **Trabajo del equipo:** [COMPLETAR: qué definieron, midieron, analizaron y decidieron].
+- **Apoyo de IA:** se usó Claude (Anthropic) en la programación, las correcciones y las pruebas.
+- **Revisión:** [COMPLETAR: quién revisó cada parte y cómo].

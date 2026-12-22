@@ -64,7 +64,7 @@ h1{font-weight:800!important}h2{font-size:1.55rem!important}h3{font-size:1.18rem
 
 /* Componentes nativos */
 [data-testid="stMetric"]{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:8px}
-[data-testid="stForm"]{background:var(--card);border-color:var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+[data-testid="stForm"],[class*="st-key-public_calculator_"]{background:var(--card);border-color:var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
 [data-testid="stDataFrame"]{border-radius:13px;overflow:hidden}
 .stButton>button,.stDownloadButton>button,.stFormSubmitButton>button,.stLinkButton>a{border-radius:11px;min-height:42px;font-weight:650;transition:transform .15s ease,box-shadow .15s ease}
 .stButton>button:hover,.stDownloadButton>button:hover,.stFormSubmitButton>button:hover{transform:translateY(-1px)}
@@ -105,7 +105,7 @@ h1{font-weight:800!important}h2{font-size:1.55rem!important}h3{font-size:1.18rem
 .public-bottom{padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px;line-height:1.8;margin:20px 0 24px}
 .public-bottom strong{color:var(--brand)}
 .public-theme-hint{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
-.st-key-public-page [data-testid="stForm"]{padding:24px;border-radius:20px}
+.st-key-public-page [data-testid="stForm"],[class*="st-key-public_calculator_"]{padding:24px;border-radius:20px}
 .st-key-public-page [data-testid="stNumberInput"]{margin:8px 0}
 
 
@@ -149,7 +149,7 @@ h1{font-weight:800!important}h2{font-size:1.55rem!important}h3{font-size:1.18rem
   .st-key-kpi-row [data-testid="stHorizontalBlock"],.st-key-result-metrics [data-testid="stHorizontalBlock"]{flex-direction:column!important}
   [data-testid="stHorizontalBlock"]{flex-wrap:wrap;gap:12px}
   [data-testid="stColumn"]{min-width:0!important;width:100%!important;flex:0 0 auto!important}
-  [data-testid="stForm"]{padding:16px}.patient-header{padding:17px}.result-banner{padding:18px}
+  [data-testid="stForm"],[class*="st-key-public_calculator_"]{padding:16px}.patient-header{padding:17px}.result-banner{padding:18px}
   .public-topbar{gap:8px}.public-brand{gap:8px}.public-brand .brand-logo{height:38px;width:38px}
   .public-brand strong{font-size:15px}.public-brand small{font-size:9px;letter-spacing:1.4px}
   .public-topbar>a{font-size:11px;padding:6px 10px;text-align:center}
@@ -158,3 +158,11 @@ h1{font-weight:800!important}h2{font-size:1.55rem!important}h3{font-size:1.18rem
   .public-result-value{font-size:66px}.st-key-public-page [data-testid="stForm"]{padding:20px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Matriz de perfiles: un solo color, sin jerarquía */
+.pf-wrap{flex-shrink:0;display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:11px;color:var(--muted)}
+.pf-cols{display:grid;grid-template-columns:52px 52px;gap:6px;margin-left:40px;text-align:center;line-height:1.15}
+.pf-row{display:flex;gap:6px}.pf-rows{display:grid;grid-template-rows:52px 52px;gap:6px;width:34px;align-items:center;line-height:1.15;text-align:right}
+.pf-grid{display:grid;grid-template-columns:52px 52px;grid-template-rows:52px 52px;gap:6px}
+.pf-cell{display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;font-weight:700;color:var(--muted)}
+.pf-cell.on{background:#1F78A8;border-color:#1F78A8;color:#fff}
