@@ -17,12 +17,9 @@ def public_app(monkeypatch):
     return AppTest.from_file(APP, default_timeout=30).run()
 
 def fill(at, glucose=110., triglycerides=180., creatinine=7.2):
-    if creatinine is None:
-        at.radio[0].set_value("No").run()
     at.number_input[0].set_value(glucose)
     at.number_input[1].set_value(triglycerides)
-    if creatinine is not None:
-        at.number_input[2].set_value(creatinine)
+    at.number_input[2].set_value(creatinine)
     at.checkbox[0].check()
     next(b for b in at.button if b.label == "Ver mi semáforo").click().run()
 
@@ -38,7 +35,7 @@ def test_default_entry_is_public_without_identity_or_database(monkeypatch):
     assert "user" not in at.session_state
     assert not at.error
 
-def test_public_hemodialysis_result_is_traffic_light_with_guidance(monkeypatch):
+def test_public_result_is_a_descriptive_profile(monkeypatch):
     at = public_app(monkeypatch)
     fill(at)
     assert not at.exception
@@ -47,10 +44,10 @@ def test_public_hemodialysis_result_is_traffic_light_with_guidance(monkeypatch):
     assert result["light"] == "muscular"  # TyG 9.20 >= 8.8 y creatinina 7.2 < 8.5
     assert "store" not in at.session_state
     html = " ".join(m.value for m in at.markdown)
-    assert "tl-housing" in html and "lamp on" in html
-    assert "Sarcopenia metabólica" in html and "LUZ ROJA" in html
-    assert "podría aumentar el riesgo" in html
-    assert "kidney.org/es/temas-del-rinon" in html and 'target="_blank"' in html
+    assert "Perfil A" in html and "pf-cell on" in html
+    assert "9.20 (≥ 8.8)" in html and "7.20 (&lt; 8.5)" in html
+    assert any("No cambies tu alimentación ni tu tratamiento" in w.value for w in at.warning)
+    assert not at.text_input  # el correo está desactivado por defecto
 
 @pytest.mark.parametrize("glucose,tg,creat,light", [
     (110, 180, 7.2, "muscular"), (85, 90, 7.0, "nutrition"), (110, 180, 10.0, "metabolic"), (85, 90, 10.0, "reference")])
@@ -59,15 +56,17 @@ def test_public_four_phenotypes(monkeypatch, glucose, tg, creat, light):
     fill(at, glucose, tg, creat)
     assert at.session_state["public_result"]["light"] == light
 
-@pytest.mark.parametrize("glucose,tg,band", [(85, 90, "green"), (95, 120, "yellow"), (110, 180, "red")])
-def test_public_general_tyg_traffic_light(monkeypatch, glucose, tg, band):
+def test_not_applicable_without_hemodialysis(monkeypatch):
     at = public_app(monkeypatch)
-    fill(at, glucose, tg, creatinine=None)
+    fill(at)
+    at.radio[0].set_value("No").run()
     assert not at.exception
-    assert len(at.number_input) == 2
-    result = at.session_state["public_result"]
-    assert result["light"] == band and result["inputs"]["creatinine"] is None
-    assert "No existe un punto de corte universal" in " ".join(c.value for c in at.caption)
+    assert not at.number_input and "public_result" not in at.session_state
+    assert any("no aplica en tu caso" in i.value for i in at.info)
+
+def test_confirmation_includes_predialysis_sample(monkeypatch):
+    label = public_app(monkeypatch).checkbox[0].label
+    assert "mg/dL" in label and "ayuno" in label and "antes de la hemodiálisis" in label
 
 def test_hemodialysis_requires_creatinine(monkeypatch):
     at = public_app(monkeypatch)

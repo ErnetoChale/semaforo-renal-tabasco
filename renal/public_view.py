@@ -1,19 +1,16 @@
 """Anonymous public calculator. Does not initialize or access the patient database."""
 import smtplib
 import streamlit as st
-from renal.domain import COHORT_NOTE, CREATININE_CUTOFF, STRATA, TYG_BANDS, TYG_CUTOFF, TYG_GENERAL_NOTE, calculate_tyg, classify, tyg_band
-from renal.semaforo_view import guide, result_card, summary_text
+from renal.domain import COHORT_NOTE, CREATININE_CUTOFF, TYG_CUTOFF, calculate_tyg, classify
+from renal.semaforo_view import guide, metrics_html, result_card, summary_text, visible_value
 from renal.branding import logo_img
 from renal.mailer import MAX_SENDS_PER_SESSION, mailto_link, send_result, valid_email
 from renal.sharing import public_calculator_url, qr_png
 
 PUBLIC_NOTE = "Este resultado es informativo. Por sí solo no diagnostica una enfermedad ni indica un tratamiento. Revísalo con un profesional de salud junto con tus estudios y antecedentes."
 TYG_REFERENCE = "https://pubmed.ncbi.nlm.nih.gov/31687367/"
-MODES = {"Sí, estoy en hemodiálisis": "hd", "No": "general"}
-
-def result_items(result):
-    items = list((STRATA if result["inputs"]["mode"] == "hd" else TYG_BANDS).items())
-    return items, dict(items)[result["light"]]
+CONFIRMATION = ("Confirmo que los tres resultados están en mg/dL, que la glucosa y los triglicéridos son de una toma en ayuno "
+                "y que la creatinina se midió antes de la hemodiálisis.")
 
 def clear_public_inputs():
     for key in list(st.session_state):
@@ -21,14 +18,13 @@ def clear_public_inputs():
             del st.session_state[key]
     st.session_state.public_generation = st.session_state.get("public_generation", 0) + 1
 
-def result_text(result, info):
+def result_text(result):
     i = result["inputs"]
-    lines = ["Semáforo Renal Tabasco · Tu resultado", "", f"Índice TyG: {result['tyg']:.4f}",
-             f"Glucosa en ayunas: {i['glucose']:g} mg/dL", f"Triglicéridos en ayunas: {i['triglycerides']:g} mg/dL"]
-    if i["mode"] == "hd":
-        lines.append(f"Creatinina prediálisis: {i['creatinine']:g} mg/dL")
-    lines += ["Fórmula: ln((triglicéridos × glucosa) / 2)", "", summary_text(info), "",
-              PUBLIC_NOTE, "", "Proyecto académico UJAT · Semáforo Renal Tabasco"]
+    lines = ["Semáforo Renal Tabasco · Tu resultado", "", f"Índice TyG: {result['tyg']:.5f}; corte {TYG_CUTOFF:g}",
+             f"Creatinina prediálisis: {visible_value(i['creatinine'], CREATININE_CUTOFF)} mg/dL",
+             f"Glucosa en ayunas: {i['glucose']:g} mg/dL", f"Triglicéridos en ayunas: {i['triglycerides']:g} mg/dL",
+             "Fórmula: ln((triglicéridos × glucosa) / 2)", "", summary_text(result["light"]), "",
+             PUBLIC_NOTE, "", "Proyecto académico UJAT · Semáforo Renal Tabasco"]
     return "\n".join(lines) + "\n"
 
 def email_section(summary, generation, smtp):
@@ -57,7 +53,7 @@ def email_section(summary, generation, smtp):
                     st.session_state.mail_sends = sends + 1
                     st.success(f"Listo. Enviamos tu resultado a {email.strip()}. Revisa también la carpeta de spam.")
 
-def render_public(smtp=None):
+def render_public(smtp=None, email_enabled=False):
     st.markdown("""<style>
     [data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"]{display:none!important}
     .block-container{max-width:1080px;padding-top:3rem!important}
@@ -65,40 +61,41 @@ def render_public(smtp=None):
     </style>""", unsafe_allow_html=True)
     with st.container(key="public-page"):
         st.markdown(f'<div class="public-topbar"><div class="public-brand">{logo_img()}<span><strong>Semáforo Renal</strong><small>TABASCO · UJAT</small></span></div><a href="?vista=profesional" target="_self">Acceso profesional ↗</a></div>', unsafe_allow_html=True)
-        st.markdown('<section class="public-hero"><span class="public-pill">PARA TI · SIN REGISTRO</span><h1>Tu <span>Semáforo Renal.</span></h1><p>Con tus estudios de glucosa, triglicéridos y creatinina te mostramos, en colores, cómo está tu perfil metabólico y muscular, qué puede implicar y qué puedes hacer.</p><div class="public-trust"><span>🔒 Sin nombre ni cuenta</span><span>🗂️ No se guarda en expedientes</span><span>⏱️ Menos de un minuto</span></div></section>', unsafe_allow_html=True)
+        st.markdown('<section class="public-hero"><span class="public-pill">PARA TI · SIN REGISTRO</span><h1>Tu <span>Semáforo Renal.</span></h1><p>Con tus estudios de glucosa, triglicéridos y creatinina te mostramos en qué lado de cada corte están tus valores. Es una herramienta educativa para adultos en hemodiálisis.</p><div class="public-trust"><span>🔒 Sin nombre ni cuenta</span><span>🗂️ No se guarda en expedientes</span><span>⏱️ Menos de un minuto</span></div></section>', unsafe_allow_html=True)
         generation = st.session_state.get("public_generation", 0)
         left, right = st.columns([1.05, 1], gap="large")
         with left:
             st.markdown('<div class="public-step">01 · CUÉNTANOS UN POCO</div>', unsafe_allow_html=True)
-            mode_label = st.radio("¿Recibes tratamiento de hemodiálisis?", list(MODES), key=f"public_mode_{generation}", horizontal=True,
-                                  help="Con hemodiálisis se usa el Semáforo Renal de 4 luces (TyG + creatinina). Sin hemodiálisis se muestra un semáforo orientativo solo con el TyG.")
-            hd = MODES[mode_label] == "hd"
-            with st.form(f"public_calculator_{generation}"):
+            hd = st.radio("¿Recibes tratamiento de hemodiálisis?", ["Sí, estoy en hemodiálisis", "No"], key=f"public_mode_{generation}", horizontal=True) != "No"
+            if not hd:
+                st.session_state.pop("public_result", None)
+                st.info("Esta herramienta solo compara resultados de personas adultas en hemodiálisis, así que no aplica en tu caso. Si tienes dudas sobre tus estudios, coméntalas con tu profesional de salud.")
+                return
+            with st.container(key=f"public_calculator_{generation}"):  # sin st.form: cada edición debe invalidar el resultado
                 st.markdown('<div class="public-step">02 · TUS RESULTADOS DE LABORATORIO</div>', unsafe_allow_html=True)
                 st.subheader("Vamos a calcularlo")
-                st.write(f"Busca estos {'tres' if hd else 'dos'} valores en tus estudios. Todos deben estar en **mg/dL**.")
+                st.write("Busca estos tres valores en tus estudios. Todos deben estar en **mg/dL**.")
                 glucose = st.number_input("Glucosa en ayunas (mg/dL)", min_value=1., max_value=1000., value=None, step=.1, placeholder="Escribe el valor de glucosa", key=f"public_glucose_{generation}", help="Puede aparecer como glucosa o glucemia en el reporte de laboratorio.")
                 tg = st.number_input("Triglicéridos en ayunas (mg/dL)", min_value=1., max_value=3000., value=None, step=.1, placeholder="Escribe el valor de triglicéridos", key=f"public_tg_{generation}", help="Usa el resultado de triglicéridos, no el de colesterol.")
-                creatinine = None
-                if hd:
-                    creatinine = st.number_input("Creatinina antes de la diálisis (mg/dL)", min_value=.1, max_value=50., value=None, step=.1, placeholder="Escribe el valor de creatinina", key=f"public_creat_{generation}", help="Es la creatinina de la muestra tomada antes de conectarte a la sesión de hemodiálisis.")
-                fasting = st.checkbox("Confirmo que los resultados son en ayunas y están en mg/dL.", key=f"public_confirm_{generation}")
-                submitted = st.form_submit_button("Ver mi semáforo", type="primary", width="stretch")
-            st.caption("¿Tus estudios usan otras unidades o no sabes si fueron en ayunas? Confírmalo con tu laboratorio antes de calcular.")
-        current = {"mode": "hd" if hd else "general", "glucose": glucose, "triglycerides": tg, "creatinine": creatinine}
+                creatinine = st.number_input("Creatinina antes de la diálisis (mg/dL)", min_value=.1, max_value=50., value=None, step=.1, placeholder="Escribe el valor de creatinina", key=f"public_creat_{generation}", help="Es la creatinina de la muestra tomada antes de conectarte a la sesión de hemodiálisis.")
+                fasting = st.checkbox(CONFIRMATION, key=f"public_confirm_{generation}")
+                submitted = st.button("Ver mi semáforo", key=f"public_submit_{generation}", type="primary", width="stretch")
+            st.caption("¿Tus estudios usan otras unidades o no sabes cuándo se tomó la muestra? Confírmalo con tu laboratorio antes de calcular.")
+        current = {"glucose": glucose, "triglycerides": tg, "creatinine": creatinine}
         result = st.session_state.get("public_result")
         if result and (result["inputs"] != current or not fasting):
             st.session_state.pop("public_result", None)
+            st.info("Modificaste un dato. Vuelve a calcular para ver el resultado actualizado.")
         error = None
         if submitted:
             st.session_state.pop("public_result", None)
             try:
-                if glucose is None or tg is None or (hd and creatinine is None):
-                    raise ValueError(f"Completa los {'tres' if hd else 'dos'} resultados de laboratorio para continuar.")
+                if glucose is None or tg is None or creatinine is None:
+                    raise ValueError("Completa los tres resultados de laboratorio para continuar.")
                 if not fasting:
-                    raise ValueError("Confirma que los resultados son en ayunas y están en mg/dL.")
+                    raise ValueError("Confirma las unidades, el ayuno y que la creatinina es previa a la hemodiálisis.")
                 tyg = calculate_tyg(glucose, tg)
-                light = classify(tyg, creatinine) if hd else tyg_band(tyg)
+                light = classify(tyg, creatinine)
                 st.session_state.public_result = {"inputs": current, "tyg": tyg, "light": light}
             except ValueError as exc:
                 error = str(exc)
@@ -107,33 +104,24 @@ def render_public(smtp=None):
             if error:
                 st.error(error)
             if result:
-                items, info = result_items(result)
-                metrics = f'<div class="tl-metrics"><span>TyG <b>{result["tyg"]:.2f}</b></span>'
-                if result["inputs"]["mode"] == "hd":
-                    metrics += f'<span>Creatinina <b>{creatinine:g}</b> mg/dL</span>'
-                metrics += "</div>"
-                eyebrow = "03 · TU SEMÁFORO RENAL" if result["inputs"]["mode"] == "hd" else "03 · TU SEMÁFORO TyG"
-                st.markdown(result_card(items, result["light"], eyebrow, metrics), unsafe_allow_html=True)
+                st.markdown(result_card(result["light"], "03 · TU PERFIL", metrics_html(result["tyg"], result["inputs"]["creatinine"])), unsafe_allow_html=True)
             else:
-                st.markdown(f'<div class="public-empty"><div class="public-illustration" aria-hidden="true">{logo_img("")}</div><div class="public-step">03 · TU SEMÁFORO</div><h2>Tu resultado aparecerá<br>aquí, en colores.</h2><p>Completa los campos y pulsa <strong>Ver mi semáforo</strong>.<br>Te explicaremos qué puede significar y qué hacer.</p></div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="public-empty"><div class="public-illustration" aria-hidden="true">{logo_img("")}</div><div class="public-step">03 · TU SEMÁFORO</div><h2>Tu resultado aparecerá<br>aquí.</h2><p>Completa los campos y pulsa <strong>Ver mi semáforo</strong>.<br>Verás la relación de cada valor con su corte.</p></div>', unsafe_allow_html=True)
             st.button("Borrar mis datos y comenzar de nuevo", on_click=clear_public_inputs, width="stretch")
         if result:
-            items, info = result_items(result)
-            st.markdown("### ¿Qué puede implicar este resultado?")
-            guide(info)
-            if result["inputs"]["mode"] == "hd":
-                st.caption(f"Cortes del Semáforo Renal: TyG {TYG_CUTOFF} y creatinina prediálisis {CREATININE_CUTOFF} mg/dL. {COHORT_NOTE}")
-            else:
-                st.caption(TYG_GENERAL_NOTE)
+            st.markdown("### Cómo leer este resultado")
+            guide()
+            st.caption(f"Cortes: TyG {TYG_CUTOFF} y creatinina prediálisis {CREATININE_CUTOFF} mg/dL. {COHORT_NOTE}")
             st.info(PUBLIC_NOTE)
-            summary = result_text(result, info)
+            summary = result_text(result)
             c1, c2 = st.columns(2, gap="medium")
             with c1:
                 st.markdown("#### 📄 Guardar mi resultado")
                 st.download_button("Descargar mi resultado", summary.encode("utf-8"), file_name="mi_semaforo_renal.txt", mime="text/plain", width="stretch")
-            with c2:
-                email_section(summary, generation, smtp)
-        st.markdown('<div class="public-bottom"><strong>Tu consulta es personal.</strong> No pedimos nombre ni teléfono, y el correo es opcional: solo se usa para enviarte el resultado. El cálculo se procesa durante esta sesión y no se agrega a los expedientes de la plataforma.</div>', unsafe_allow_html=True)
+            if email_enabled:
+                with c2:
+                    email_section(summary, generation, smtp)
+        st.markdown('<div class="public-bottom"><strong>Tu consulta es personal.</strong> No pedimos nombre ni teléfono. El cálculo se procesa durante esta sesión y no se agrega a los expedientes de la plataforma.</div>', unsafe_allow_html=True)
         with st.expander("¿Qué es el índice TyG y cómo se calcula?"):
             st.write("TyG es la abreviatura de triglicéridos y glucosa. Combina esos dos resultados de laboratorio en un valor numérico que se estudia como indicador metabólico.")
             st.latex(r"TyG=\ln\left(\frac{Triglicéridos\ (mg/dL)\times Glucosa\ (mg/dL)}{2}\right)")

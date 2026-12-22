@@ -15,13 +15,13 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from renal.demo import make_demo
-from renal.domain import COHORT_NOTE, Inputs, light_name, METHOD_NOTE, METHOD_VERSION, STRATA, TYG_CUTOFF, CREATININE_CUTOFF, calculate, precision_note
+from renal.domain import COHORT_NOTE, Inputs, METHOD_NOTE, METHOD_VERSION, STRATA, TYG_CUTOFF, CREATININE_CUTOFF, calculate, precision_note
 from renal.reports import csv_bytes, pdf_bytes, safe_cell
 from renal.storage import Store
 from renal.public_view import render_public, render_sharing
 from renal.branding import LOGO_PNG, logo_img
 from renal.mailer import SmtpConfig
-from renal.semaforo_view import guide, result_card
+from renal.semaforo_view import guide, metrics_html, result_card
 
 ROOT = Path(__file__).parent
 public_view = st.query_params.get("vista", "publica") != "profesional"
@@ -84,12 +84,11 @@ def patient_header(patient):
 
 def result_panel(record, previous=None):
     r, i = record["result"], record["inputs"]
-    s = STRATA[r["stratum"]]
-    metrics = f'<div class="tl-metrics"><span>TyG <b>{r["tyg"]:.2f}</b></span><span>Creatinina <b>{i["creatinine"]:g}</b> mg/dL</span></div>'
-    st.markdown(result_card(list(STRATA.items()), r["stratum"], f'FENOTIPO {s["symbol"]}', metrics), unsafe_allow_html=True)
-    st.markdown(f'**Acción sugerida para el equipo clínico:** {s["clinical_action"]}')
-    with st.expander("Orientación para compartir con el paciente: riesgos, qué hacer y lecturas"):
-        guide(s)
+    metrics = metrics_html(r["tyg"], i["creatinine"], r["tyg_cutoff"], r["creatinine_cutoff"])
+    st.markdown(result_card(r["stratum"], "PERFIL DESCRIPTIVO", metrics), unsafe_allow_html=True)
+    st.caption("El perfil no indica urgencia, diagnóstico ni tratamiento.")
+    with st.expander("Alcance y lecturas para compartir con el paciente"):
+        guide()
     with st.container(key="result-metrics"):
         cols = st.columns(3)
         metrics = [("Índice TyG", r["tyg"], 3, None, "tyg"), ("Creatinina prediálisis", i["creatinine"], 2, "mg/dL", "creatinine"), ("IMC", r["bmi"], 1, "kg/m²", "bmi")]
@@ -116,7 +115,7 @@ def download_report(record, key):
 
 def evaluation_table(evaluations, patients):
     names = {p["id"]: p["name"] for p in patients}
-    return pd.DataFrame([{"Fecha": e["evaluated_on"], "Paciente": safe_cell(names.get(e["patient_id"], e["patient_snapshot"]["name"])), "Expediente": e["patient_id"][:8].upper(), "TyG": round(e["result"]["tyg"], 3), "Creatinina (mg/dL)": e["inputs"]["creatinine"], "IMC (kg/m²)": round(e["result"]["bmi"], 1), "Patrón": STRATA[e["result"]["stratum"]]["title"], "Registro": "Archivado" if e["archived"] else "Activo"} for e in reversed(evaluations)])
+    return pd.DataFrame([{"Fecha": e["evaluated_on"], "Paciente": safe_cell(names.get(e["patient_id"], e["patient_snapshot"]["name"])), "Expediente": e["patient_id"][:8].upper(), "TyG": round(e["result"]["tyg"], 3), "Creatinina (mg/dL)": e["inputs"]["creatinine"], "IMC (kg/m²)": round(e["result"]["bmi"], 1), "Perfil": STRATA[e["result"]["stratum"]]["title"], "Registro": "Archivado" if e["archived"] else "Activo"} for e in reversed(evaluations)])
 
 def evaluation_form(store, user, patient, existing=None):
     context = existing["id"] if existing else "new"
@@ -194,12 +193,12 @@ def chart(evaluations, field, label, color, cutoff_key=None):
     points = base.mark_circle(color=color, size=85, opacity=1)
     layers = line + points
     if cutoff_key:
-        rule = alt.Chart(df).mark_rule(color="#8A98A8", strokeDash=[6, 4]).encode(y="Corte:Q", tooltip=[alt.Tooltip("Corte:Q", title="Corte de la cohorte")])
+        rule = alt.Chart(df).mark_rule(color="#8A98A8", strokeDash=[6, 4]).encode(y="Corte:Q", tooltip=[alt.Tooltip("Corte:Q", title="Corte operativo")])
         layers = layers + rule
     st.altair_chart(layers.properties(height=230).configure_view(stroke=None), width='stretch')
 
 def login_screen(store):
-    hero("SEMÁFORO RENAL · TABASCO", "Un espacio para el seguimiento integral.", "Organiza evaluaciones y explora la evolución metabólico-muscular con una mirada más clara.", "ACCESO A TU ESPACIO DE TRABAJO")
+    hero("SEMÁFORO RENAL · TABASCO", "Un espacio para el seguimiento integral.", "Organiza evaluaciones y revisa la evolución del TyG y la creatinina.", "ACCESO A TU ESPACIO DE TRABAJO")
     left, right = st.columns([1, 1])
     with left:
         if store.user_count() == 0:
@@ -244,7 +243,7 @@ def login_screen(store):
     st.stop()
 
 if public_view:
-    render_public(SmtpConfig.from_settings(setting))
+    render_public(SmtpConfig.from_settings(setting), setting("RENAL_PUBLIC_EMAIL") == "1")
     st.stop()
 
 mode = setting("RENAL_MODE", "demo").strip().lower()
@@ -294,7 +293,7 @@ with st.sidebar:
         st.button("Reiniciar demostración", width='stretch', on_click=end_session)
     else:
         st.button("Cerrar sesión", width='stretch', on_click=end_session)
-    st.caption(f"Método {METHOD_VERSION} · Aplicación 2.0")
+    st.caption(f"Método {METHOD_VERSION} · Aplicación 2.1")
 
 if st.session_state.pop("flash", None):
     st.success("Evaluación guardada correctamente.")
@@ -304,7 +303,7 @@ patients = store.patients(user["id"])
 evaluations = store.evaluations(user["id"])
 
 if page == "Inicio":
-    hero("OBSERVATORIO METABÓLICO-MUSCULAR", "Cada evaluación cuenta una historia.", "Reúne los datos de tus pacientes, identifica patrones de la cohorte y acompaña su evolución desde un mismo lugar.")
+    hero("PERFILES DE TyG Y CREATININA", "Cada evaluación cuenta una historia.", "Reúne los datos de tus pacientes, describe sus perfiles y acompaña su evolución desde un mismo lugar.")
     st.markdown('<div class="section-label">TU ESPACIO, DE UN VISTAZO</div>', unsafe_allow_html=True)
     latest = {}
     for e in evaluations:
@@ -322,8 +321,8 @@ if page == "Inicio":
         st.dataframe(evaluation_table(evaluations[-5:], patients), hide_index=True, width='stretch')
     else:
         st.info("Tu espacio está listo. Crea un paciente y registra su primera evaluación.")
-    st.subheader("Una lectura orientada por patrones")
-    st.caption("Distribución según la última evaluación activa de cada paciente. Las categorías no son diagnósticos.")
+    st.subheader("Distribución de perfiles")
+    st.caption("Distribución según la última evaluación activa de cada paciente. Los perfiles no son diagnósticos ni expresan prioridad.")
     for col, (code, s) in zip(st.columns(4), STRATA.items()):
         count = sum(e["result"]["stratum"] == code for e in latest.values())
         col.markdown(f'<div class="stratum-card" style="--accent:{s["color"]};--tint:{s["background"]}"><span class="number">{s["symbol"]} · {count} pacientes</span><h4>{escape(s["title"])}</h4><p>{escape(s["label"])}</p></div>', unsafe_allow_html=True)
@@ -412,7 +411,7 @@ elif page == "Seguimiento":
                 chart(selected, "creatinine", "Creatinina (mg/dL)", "#6850AD", "creatinine_cutoff")
                 st.subheader("Evolución del IMC")
                 chart(selected, "bmi", "IMC (kg/m²)", "#CC6A35")
-                st.caption("Línea discontinua: corte de la cohorte. Cada punto corresponde a una evaluación; los registros de la misma fecha pueden superponerse. Un aumento o descenso no determina por sí solo una mejoría clínica.")
+                st.caption("Línea discontinua: corte operativo. Cada punto corresponde a una evaluación; los registros de la misma fecha pueden superponerse. Un aumento o descenso no determina por sí solo una mejoría clínica.")
                 download_report(selected[-1], "follow_pdf")
                 st.download_button("Exportar seguimiento completo CSV", csv_bytes(selected), file_name=f'seguimiento_{patient["id"][:8]}.csv', mime="text/csv")
 
@@ -454,16 +453,16 @@ elif page == "Compartir calculadora":
 elif page == "Metodología":
     title("Metodología y alcance", "Conoce qué calcula la herramienta y cómo interpretar sus límites.")
     st.warning(METHOD_NOTE)
-    st.subheader("Método de la cohorte")
+    st.subheader("Método")
     st.write(f"**Versión:** {METHOD_VERSION} · **Corte TyG:** {TYG_CUTOFF} · **Corte creatinina:** {CREATININE_CUTOFF} mg/dL")
     st.latex(r"TyG=\ln\left(\frac{Triglicéridos\ (mg/dL)\times Glucosa\ (mg/dL)}{2}\right)")
     st.latex(r"IMC=\frac{Peso\ postdiálisis\ (kg)}{Talla\ (m)^2}")
     st.write("Los valores iguales al corte se incluyen en el grupo superior. Los cálculos utilizan todos los decimales; el redondeo solo afecta a la presentación.")
-    st.subheader("Semáforo Renal: cuatro fenotipos")
+    st.subheader("Cuatro perfiles descriptivos")
     for s in STRATA.values():
-        st.markdown(f'<div class="tl-chip on" style="--lamp:{s["color"]}"><i></i>Luz {light_name(s)} · {s["symbol"]}. {escape(s["title"])}</div>', unsafe_allow_html=True)
-        st.write(f'{s["detail"]} **Acción sugerida:** {s["clinical_action"]}')
-    st.subheader("Cohorte de referencia")
+        st.write(f'**{s["title"]}.** {s["detail"]}')
+    st.caption("Las letras no expresan orden, gravedad ni prioridad.")
+    st.subheader("Muestra de referencia")
     st.write(COHORT_NOTE + " Diseño observacional, transversal y analítico. Se excluyeron pacientes con hospitalización por evento agudo en los últimos tres meses, enfermedades consuntivas activas, amputación mayor o función renal residual significativa. Las muestras se tomaron antes de la sesión intermedia semanal, con ayuno mínimo de ocho horas.")
     st.write("Pendiente: validación externa en otras unidades de hemodiálisis antes de sostener afirmaciones de validez clínica.")
     st.subheader("Registro y trazabilidad")
@@ -524,4 +523,4 @@ elif page == "Administración":
     st.subheader("Actividad reciente")
     st.dataframe(pd.DataFrame(store.audit(user["id"])), hide_index=True, width='stretch')
 
-st.markdown('<div class="footer"><strong>Semáforo Renal Tabasco</strong> · Proyecto académico UJAT<br>Seguimiento metabólico-muscular en hemodiálisis · Los patrones de la cohorte requieren interpretación clínica individual.</div>', unsafe_allow_html=True)
+st.markdown('<div class="footer"><strong>Semáforo Renal Tabasco</strong> · Proyecto académico UJAT<br>Perfiles de TyG y creatinina en hemodiálisis · Los perfiles requieren interpretación clínica individual.</div>', unsafe_allow_html=True)
