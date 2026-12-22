@@ -3,13 +3,13 @@ from dataclasses import dataclass
 from datetime import date
 import math
 
-METHOD_VERSION = "cohorte-1.0"
-TYG_CUTOFF = 8.8
-CREATININE_CUTOFF = 8.5
+# cohorte-1.0 usó 8.8 y 8.5; cohorte-2.0 usa las medianas de la muestra de referencia.
+METHOD_VERSION = "cohorte-2.0"
+TYG_CUTOFF = 9.06
+CREATININE_CUTOFF = 8.76
 COHORT_NOTE = (
-    "Los cortes 8.8 y 8.5 mg/dL son operativos: se fijaron en el primer prototipo y no son las medianas de la muestra "
-    "de referencia (TyG 9.06 y creatinina 8.76 mg/dL), formada por 82 adultos en hemodiálisis de un hospital de "
-    "Villahermosa, Tabasco (mayo a agosto de 2025)."
+    "Los cortes son las medianas de la muestra de referencia: 82 adultos en hemodiálisis de un hospital de "
+    "Villahermosa, Tabasco (mayo a agosto de 2025). Son valores locales, sin validación externa."
 )
 SCOPE_NOTE = (
     "Estos datos por sí solos no permiten saber cuánta masa muscular tienes ni diagnosticar desnutrición. "

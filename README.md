@@ -8,10 +8,10 @@ La dirección principal abre la calculadora pública, sin iniciar sesión. Está
 
 Pide glucosa, triglicéridos y creatinina prediálisis (mg/dL), y confirmar unidades, ayuno y toma previa a la hemodiálisis. Muestra uno de cuatro **perfiles descriptivos**:
 
-| | Creatinina < 8.5 | Creatinina ≥ 8.5 |
+| | Creatinina < 8.76 | Creatinina ≥ 8.76 |
 |---|---|---|
-| **TyG ≥ 8.8** | A | C |
-| **TyG < 8.8** | B | D |
+| **TyG ≥ 9.06** | A | C |
+| **TyG < 9.06** | B | D |
 
 Las letras no expresan orden, gravedad ni prioridad. No diagnostican sarcopenia ni desnutrición y no indican tratamiento. Se muestra siempre la relación de cada valor con su corte y, cerca del límite, más decimales. Al editar un dato, el resultado se oculta hasta volver a calcular.
 
@@ -113,18 +113,24 @@ Usa una sola instancia de aplicación para este almacenamiento SQLite. Si necesi
 
 ## Método y alcance académico
 
-Versión del método: `cohorte-1.0`. La versión 2.1 corresponde a la aplicación, no a una nueva validación científica.
+Versión del método: `cohorte-2.0`. La versión 2.2 corresponde a la aplicación, no a una nueva validación científica.
 
 - TyG = ln(triglicéridos × glucosa / 2), con ambas concentraciones en mg/dL.
 - La fórmula utilizada en la calculadora pública está descrita, entre otras publicaciones, en [el estudio de cohorte indexado como PMID 31687367](https://pubmed.ncbi.nlm.nih.gov/31687367/). Esta referencia describe el cálculo; no valida los cortes de la cohorte renal del prototipo.
 - IMC = peso postdiálisis (kg) / talla (m)².
-- Cortes operativos, fijados en el primer prototipo: TyG **8.8** y creatinina prediálisis **8.5 mg/dL**. No son las medianas de la muestra (9.06 y 8.76 mg/dL).
+- Cortes: TyG **9.06** y creatinina prediálisis **8.76 mg/dL**, medianas de la muestra. La versión `cohorte-1.0` usaba 8.8 y 8.5, fijados en el primer prototipo; se cambiaron para que la aplicación y el análisis usen los mismos valores. Las evaluaciones guardadas conservan los cortes y la versión con que se calcularon.
 - La igualdad pertenece al grupo superior. La clasificación utiliza valores completos; los reportes indican los cortes y la versión guardados en cada evaluación.
 - Los perfiles A, B, C y D describen la posición frente a los cortes; no son diagnósticos.
 
 **Muestra de referencia:** 82 adultos en hemodiálisis tres veces por semana, de un hospital de Villahermosa, Tabasco (mayo a agosto de 2025). La validación externa está pendiente. Los enlaces de divulgación están en `renal/domain.py` (`LINKS`).
 
 Editar una evaluación recalcula con el método actual y aumenta su revisión; los cambios de identificación del paciente no alteran las identificaciones guardadas en reportes anteriores. El registro de actividad guarda autor, tipo de acción, recurso y fecha; no conserva una copia de todas las revisiones previas de los valores.
+
+## Estabilidad del perfil
+
+La aplicación muestra con qué frecuencia se conserva cada perfil al remuestrear 10 000 veces, con reemplazo, a las 82 personas de la muestra y recalcular ambas medianas (bootstrap, semilla 2026). `renal/estabilidad.json` guarda solo frecuencias acumuladas, sin datos de pacientes; por eso los porcentajes se muestran redondeados a 5 %.
+
+Mide la incertidumbre de los cortes por el tamaño de la muestra. No mide el error del laboratorio, el riesgo de una persona ni la validez clínica de los perfiles.
 
 ## Pruebas
 

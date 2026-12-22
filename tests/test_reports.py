@@ -30,7 +30,7 @@ def test_pdf_handles_markup_long_names_and_keeps_method():
     reader = PdfReader(io.BytesIO(output))
     text = " ".join(p.extract_text() for p in reader.pages)
     assert "<b>José & María</b>" in text
-    assert "cohorte-1.0" in text
+    assert "cohorte-2.0" in text
     assert "7.2 mg/dL" in text
     assert "pendiente" in text
     assert all(p.mediabox.width == 595.2756 for p in reader.pages)

@@ -22,6 +22,7 @@ from renal.public_view import render_public, render_sharing
 from renal.branding import LOGO_PNG, logo_img
 from renal.mailer import SmtpConfig
 from renal.semaforo_view import guide, metrics_html, result_card
+from renal.stability import map_image, stability_panel
 
 ROOT = Path(__file__).parent
 public_view = st.query_params.get("vista", "publica") != "profesional"
@@ -87,6 +88,10 @@ def result_panel(record, previous=None):
     metrics = metrics_html(r["tyg"], i["creatinine"], r["tyg_cutoff"], r["creatinine_cutoff"])
     st.markdown(result_card(r["stratum"], "PERFIL DESCRIPTIVO", metrics), unsafe_allow_html=True)
     st.caption("El perfil no indica urgencia, diagnóstico ni tratamiento.")
+    if r["method_version"] == METHOD_VERSION:
+        st.markdown(stability_panel(r["tyg"], i["creatinine"]), unsafe_allow_html=True)
+    else:
+        st.caption("Evaluación calculada con una versión anterior del método; la estabilidad no está disponible.")
     with st.expander("Alcance y lecturas para compartir con el paciente"):
         guide()
     with st.container(key="result-metrics"):
@@ -193,7 +198,7 @@ def chart(evaluations, field, label, color, cutoff_key=None):
     points = base.mark_circle(color=color, size=85, opacity=1)
     layers = line + points
     if cutoff_key:
-        rule = alt.Chart(df).mark_rule(color="#8A98A8", strokeDash=[6, 4]).encode(y="Corte:Q", tooltip=[alt.Tooltip("Corte:Q", title="Corte operativo")])
+        rule = alt.Chart(df).mark_rule(color="#8A98A8", strokeDash=[6, 4]).encode(y="Corte:Q", tooltip=[alt.Tooltip("Corte:Q", title="Corte")])
         layers = layers + rule
     st.altair_chart(layers.properties(height=230).configure_view(stroke=None), width='stretch')
 
@@ -293,7 +298,7 @@ with st.sidebar:
         st.button("Reiniciar demostración", width='stretch', on_click=end_session)
     else:
         st.button("Cerrar sesión", width='stretch', on_click=end_session)
-    st.caption(f"Método {METHOD_VERSION} · Aplicación 2.1")
+    st.caption(f"Método {METHOD_VERSION} · Aplicación 2.2")
 
 if st.session_state.pop("flash", None):
     st.success("Evaluación guardada correctamente.")
@@ -405,13 +410,17 @@ elif page == "Seguimiento":
                 result_panel(selected[-1], selected[-2] if len(selected) > 1 else None)
                 if len(selected) == 1:
                     st.info("Hay una evaluación en este periodo. Registra otra para observar una tendencia.")
+                if len(selected) > 1:
+                    st.subheader("Trayectoria en el mapa de perfiles")
+                    st.markdown('<div class="st-solo">' + map_image([(e["result"]["tyg"], e["inputs"]["creatinine"]) for e in selected], "Evaluación más reciente") + '</div>', unsafe_allow_html=True)
+                    st.caption("La línea une las evaluaciones en orden cronológico; el punto blanco es la más reciente. Un cambio de posición no equivale a mejoría ni a deterioro.")
                 st.subheader("Evolución del índice TyG")
                 chart(selected, "tyg", "Índice TyG", "#087F8C", "tyg_cutoff")
                 st.subheader("Creatinina prediálisis")
                 chart(selected, "creatinine", "Creatinina (mg/dL)", "#6850AD", "creatinine_cutoff")
                 st.subheader("Evolución del IMC")
                 chart(selected, "bmi", "IMC (kg/m²)", "#CC6A35")
-                st.caption("Línea discontinua: corte operativo. Cada punto corresponde a una evaluación; los registros de la misma fecha pueden superponerse. Un aumento o descenso no determina por sí solo una mejoría clínica.")
+                st.caption("Línea discontinua: corte. Cada punto corresponde a una evaluación; los registros de la misma fecha pueden superponerse. Un aumento o descenso no determina por sí solo una mejoría clínica.")
                 download_report(selected[-1], "follow_pdf")
                 st.download_button("Exportar seguimiento completo CSV", csv_bytes(selected), file_name=f'seguimiento_{patient["id"][:8]}.csv', mime="text/csv")
 

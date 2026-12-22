@@ -41,11 +41,11 @@ def test_public_result_is_a_descriptive_profile(monkeypatch):
     assert not at.exception
     result = at.session_state["public_result"]
     assert result["tyg"] == pytest.approx(math.log(9900))
-    assert result["light"] == "muscular"  # TyG 9.20 >= 8.8 y creatinina 7.2 < 8.5
+    assert result["light"] == "muscular"  # TyG 9.20 >= 9.06 y creatinina 7.2 < 8.76
     assert "store" not in at.session_state
     html = " ".join(m.value for m in at.markdown)
     assert "Perfil A" in html and "pf-cell on" in html
-    assert "9.20 (≥ 8.8)" in html and "7.20 (&lt; 8.5)" in html
+    assert "9.20 (≥ 9.06)" in html and "7.20 (&lt; 8.76)" in html and "ESTABILIDAD DEL PERFIL" in html
     assert any("No cambies tu alimentación ni tu tratamiento" in w.value for w in at.warning)
     assert not at.text_input  # el correo está desactivado por defecto
 

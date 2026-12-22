@@ -166,3 +166,14 @@ h1{font-weight:800!important}h2{font-size:1.55rem!important}h3{font-size:1.18rem
 .pf-grid{display:grid;grid-template-columns:52px 52px;grid-template-rows:52px 52px;gap:6px}
 .pf-cell{display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px;font-weight:700;color:var(--muted)}
 .pf-cell.on{background:#1F78A8;border-color:#1F78A8;color:#fff}
+
+/* Estabilidad del perfil */
+.st-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:center;background:linear-gradient(140deg,#071A29,#0B3346);color:#E6F7F9;border:1px solid #1B6473;border-radius:22px;padding:24px;margin:18px 0 8px}
+.st-panel h3{color:#fff!important;font-size:26px!important;padding:4px 0 8px!important;margin:0!important}.st-panel p{font-size:14.5px;line-height:1.6;margin:0 0 10px;color:#D5EBF0}
+.st-eyebrow{font-size:11px;letter-spacing:1.6px;font-weight:800;color:#7DF0F5}.st-panel small{display:block;font-size:12px;color:#B9D6DE;margin-top:8px}
+.st-map{width:100%;height:auto;display:block;border-radius:18px}
+.st-bar{display:grid;grid-template-columns:18px 1fr 96px;gap:10px;align-items:center;font-size:12.5px;color:#B9D6DE;margin:7px 0}.st-bar em{font-style:normal}
+.st-bar span{height:8px;border-radius:8px;background:#ffffff1f;overflow:hidden}.st-bar i{display:block;height:100%;border-radius:8px;background:#5F8FA0}
+.st-bar.on{color:#fff;font-weight:700}.st-bar.on i{background:#7DF0F5}
+@media(max-width:760px){.st-panel{grid-template-columns:1fr;padding:16px}}
+.st-solo{max-width:680px;margin:0 0 6px}
