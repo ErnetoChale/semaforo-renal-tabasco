@@ -47,13 +47,13 @@ def pdf_bytes(evaluation):
         ["Creatinina prediálisis", f'{i["creatinine"]:g} mg/dL'],
         ["Peso postdiálisis", f'{i["weight"]:g} kg'], ["Talla", f'{i["height"]:g} cm'],
         ["Índice TyG", f'{r["tyg"]:.6f}'], ["IMC", f'{r["bmi"]:.3f} kg/m²'],
-        ["Cortes operativos", f'TyG: {r["tyg_cutoff"]} / Creatinina: {r["creatinine_cutoff"]} mg/dL'],
+        ["Cortes", f'TyG: {r["tyg_cutoff"]} / Creatinina: {r["creatinine_cutoff"]} mg/dL'],
         ["Método / revisión del registro", f'{r["method_version"]} / {e["revision"]}'],
         ["Estado del registro", "Archivada" if e["archived"] else "Activa"],
     ]
     table = Table([[para(a, "SmallRenal"), para(b)] for a, b in rows], colWidths=[5.4*cm, 12*cm], hAlign="LEFT")
     table.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EAF5F5")), ("ROWBACKGROUNDS", (1, 0), (-1, -1), [colors.white, colors.HexColor("#F7F9FC")]), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
-    story += [table, Spacer(1, 14), para("Método y alcance", "Heading3"), para("TyG = ln(triglicéridos × glucosa / 2), con ambas concentraciones en mg/dL. IMC = peso (kg) / talla (m)². La clasificación utiliza el valor sin redondear."), Spacer(1, 8), para(METHOD_NOTE, "SmallRenal"), Spacer(1, 8), para("Fórmula: Guerrero-Romero F, et al. J Clin Endocrinol Metab. 2010;95:3347-51. Los cortes son operativos y su validación está pendiente.", "SmallRenal")]
+    story += [table, Spacer(1, 14), para("Método y alcance", "Heading3"), para("TyG = ln(triglicéridos × glucosa / 2), con ambas concentraciones en mg/dL. IMC = peso (kg) / talla (m)². La clasificación utiliza el valor sin redondear."), Spacer(1, 8), para(METHOD_NOTE, "SmallRenal"), Spacer(1, 8), para("Fórmula: Guerrero-Romero F, et al. J Clin Endocrinol Metab. 2010;95:3347-51. Los cortes son medianas locales y su validación externa está pendiente.", "SmallRenal")]
     def footer(canvas, doc):
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.HexColor("#526174"))

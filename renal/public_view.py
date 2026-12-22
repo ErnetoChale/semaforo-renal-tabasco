@@ -3,6 +3,7 @@ import smtplib
 import streamlit as st
 from renal.domain import COHORT_NOTE, CREATININE_CUTOFF, TYG_CUTOFF, calculate_tyg, classify
 from renal.semaforo_view import guide, metrics_html, result_card, summary_text, visible_value
+from renal.stability import percent, stability, stability_panel
 from renal.branding import logo_img
 from renal.mailer import MAX_SENDS_PER_SESSION, mailto_link, send_result, valid_email
 from renal.sharing import public_calculator_url, qr_png
@@ -24,6 +25,7 @@ def result_text(result):
              f"Creatinina prediálisis: {visible_value(i['creatinine'], CREATININE_CUTOFF)} mg/dL",
              f"Glucosa en ayunas: {i['glucose']:g} mg/dL", f"Triglicéridos en ayunas: {i['triglycerides']:g} mg/dL",
              "Fórmula: ln((triglicéridos × glucosa) / 2)", "", summary_text(result["light"]), "",
+             f"Estabilidad del perfil: {percent(stability(result['tyg'], i['creatinine']))}", "",
              PUBLIC_NOTE, "", "Proyecto académico UJAT · Semáforo Renal Tabasco"]
     return "\n".join(lines) + "\n"
 
@@ -109,6 +111,8 @@ def render_public(smtp=None, email_enabled=False):
                 st.markdown(f'<div class="public-empty"><div class="public-illustration" aria-hidden="true">{logo_img("")}</div><div class="public-step">03 · TU SEMÁFORO</div><h2>Tu resultado aparecerá<br>aquí.</h2><p>Completa los campos y pulsa <strong>Ver mi semáforo</strong>.<br>Verás la relación de cada valor con su corte.</p></div>', unsafe_allow_html=True)
             st.button("Borrar mis datos y comenzar de nuevo", on_click=clear_public_inputs, width="stretch")
         if result:
+            st.markdown(stability_panel(result["tyg"], result["inputs"]["creatinine"]), unsafe_allow_html=True)
+            st.caption("La estabilidad mide la duda que proviene de tener una muestra de 82 personas. No mide el error del laboratorio, tu riesgo ni tu estado de salud.")
             st.markdown("### Cómo leer este resultado")
             guide()
             st.caption(f"Cortes: TyG {TYG_CUTOFF} y creatinina prediálisis {CREATININE_CUTOFF} mg/dL. {COHORT_NOTE}")
