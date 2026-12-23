@@ -165,5 +165,4 @@ tests/                  Pruebas de servicios e interfaz
 Proyecto de Juvenal Eduardo Salgado Montalvo y Alejandro Ernesto Chale de la Cruz (División Académica de Ciencias de la Salud, UJAT), asesorado por el Dr. Sergio Quiroz Gómez.
 
 - **Trabajo del equipo:** [COMPLETAR: qué definieron, midieron, analizaron y decidieron].
-- **Apoyo de IA:** se usó Claude (Anthropic) en la programación, las correcciones y las pruebas.
-- **Revisión:** [COMPLETAR: quién revisó cada parte y cómo].
+- **Apoyo de IA:** se usó Claude (Anthropic) en la programación, las correcciones de codigos.
